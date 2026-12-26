@@ -1,6 +1,7 @@
 # pdf-lite (Pdfrid)
 
-An offline PDF reader: scroll, pinch, search, select, annotate, split/merge.
+An offline file manager and PDF reader: browse, copy, move and delete files; scroll, search,
+annotate, split and merge PDFs.
 `applicationId` `id.larus.pdf`, minSdk 28, Kotlin + Compose + Material 3.
 Read the repo-root `CLAUDE.md` for the house style first.
 
@@ -15,9 +16,18 @@ Read the repo-root `CLAUDE.md` for the house style first.
 
 ## The hard rules
 
-- **The app declares no Android permissions at all.** Documents arrive as content URIs from the
-  system picker or a share. Do not add a permission, a storage path, or a network call — that
-  claim is on the store listing and in the README.
+- **Storage access is for the file manager only, and there is no `INTERNET` permission.** The
+  reader must keep working with access refused. Do not add a network call — that claim is on the
+  store listing and in the README.
+- **File operations never overwrite, and never delete a source before its copy is complete.**
+  Both live in `files/FileOps.kt` and are covered by `FileOpsTest`; keep them there.
+- **The Markdown editor is the one place that replaces a file**, through `TextFiles.save`: written
+  beside it, synced, then renamed over it, and never over a version it has not read.
+- **Never open a `PdfSession` in the background.** The sandbox process dies with its last
+  document, and an open that lands meanwhile hangs. PDF previews in the listing are saved by the
+  reader (`Thumbnails.keepFirstPage`), not rendered while browsing.
+- **A moved PDF takes its marks and reading position along.** They are keyed by URI, so every
+  move or rename has to go through `FilesViewModel.settle`.
 - **The original file is never modified.** It is a content URI the app may not even be allowed to
   write. Annotations live beside the app's data, keyed by document; "Export annotated copy"
   flattens them into a *new* file handed to the share sheet.
@@ -31,6 +41,10 @@ Read the repo-root `CLAUDE.md` for the house style first.
 
 | Path | What lives there |
 |---|---|
+| `files/` | File model, outline order, file operations, storage access, thumbnails. |
+| `ui/QuickLook.kt`, `MarkdownText.kt` | In-place preview of pictures and Markdown. |
+| `ui/EditorScreen.kt`, `EditorViewModel.kt`, `MarkdownEdits.kt` | The Markdown editor. |
+| `ui/FilesScreen.kt`, `FilesViewModel.kt` | The file manager: list, grid, drag and drop. |
 | `pdf/PdfSession.kt` | The open document — pages, text, search, selection. |
 | `pdf/PageCache.kt` | On-demand page rendering and caching; re-renders at zoom instead of upscaling. |
 | `pdf/PageTransform.kt` | Zoom/pan/rotate maths. Pure, unit-tested. |

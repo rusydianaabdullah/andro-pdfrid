@@ -54,7 +54,7 @@ fun HomeScreen(
             TopAppBar(
                 title = {
                     Text(
-                        stringResource(R.string.app_name),
+                        stringResource(R.string.tab_pdf),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         fontWeight = FontWeight.SemiBold,

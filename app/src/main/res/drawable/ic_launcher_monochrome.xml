@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Themed icons keep only the shape, so the colours that part page from folder in the
+         full icon become gaps here. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M42,28h15.5l10.5,10.5V49H39V31C39,29.3 40.3,28 42,28zM44,36v3.6h9V36zM44,43.4v3.6h19v-3.6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M35,52h38c2.2,0 4,1.8 4,4v16.5c0,2.2 -1.8,4 -4,4H35c-2.2,0 -4,-1.8 -4,-4V56C31,53.8 32.8,52 35,52z" />
+</vector>

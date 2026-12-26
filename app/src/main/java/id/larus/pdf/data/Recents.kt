@@ -55,6 +55,13 @@ class Recents private constructor(private val prefs: SharedPreferences) {
     fun lastPageOf(uri: Uri): Int =
         all().firstOrNull { it.uri == uri.toString() }?.lastPage ?: 0
 
+    fun move(from: Uri, to: Uri, name: String) {
+        val key = from.toString()
+        val current = all()
+        if (current.none { it.uri == key }) return
+        write(current.map { if (it.uri == key) it.copy(uri = to.toString(), name = name) else it })
+    }
+
     fun remove(uri: String) = write(all().filterNot { it.uri == uri })
 
     fun clear() = prefs.edit { remove(KEY_RECENTS) }

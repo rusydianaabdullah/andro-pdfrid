@@ -40,6 +40,12 @@ class AnnotationStore private constructor(private val directory: File) {
         }
     }
 
+    /** Follows a document whose address changed, so its marks are still there afterwards. */
+    fun move(from: Uri, to: Uri) {
+        val marks = fileFor(from)
+        if (marks.exists()) marks.renameTo(fileFor(to))
+    }
+
     /** Documents are identified by URI; the file name is a hash so it stays a legal name. */
     private fun fileFor(uri: Uri) = File(directory, "${uri.toString().hashCode()}.json")
 

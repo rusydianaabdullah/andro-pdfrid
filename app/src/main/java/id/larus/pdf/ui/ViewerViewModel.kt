@@ -31,6 +31,7 @@ import id.larus.pdf.pdf.DocumentInfo
 import id.larus.pdf.pdf.FractionRect
 import id.larus.pdf.pdf.PageCache
 import id.larus.pdf.pdf.PageTransform
+import id.larus.pdf.files.Thumbnails
 import id.larus.pdf.pdf.PdfSession
 import id.larus.pdf.pdf.SearchMatch
 import id.larus.pdf.pdf.TextSelection
@@ -210,8 +211,15 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
                 // Only now — success, failure, or timeout, but resolved either way — is the
                 // previous connection released.
                 previous?.close()
+                // A locked document keeps its first page to itself.
+                if (outcome is DocumentState.Ready && password == null) keepPreview(target)
             }
         }
+    }
+
+    private suspend fun keepPreview(target: Uri) {
+        val opened = session ?: return
+        Thumbnails.get(getApplication()).keepFirstPage(target) { opened.renderPage(0, it) }
     }
 
     /** Reopens the current document after a failure, so the error screen is not a dead end. */

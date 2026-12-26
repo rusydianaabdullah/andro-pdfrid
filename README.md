@@ -1,10 +1,10 @@
-# Pdfrid — Offline Pdf Reader
+# Pdfrid — Offline File Manager & PDF Reader
 
-A small PDF reader in the spirit of Preview on macOS and the iOS document viewer: open a file,
-scroll, pinch, done. No sign-in, no cloud, no ads.
+A Finder-style file manager and a small PDF reader in the spirit of Preview on macOS. No
+sign-in, no cloud, no ads.
 
-It **declares no Android permissions at all**. Documents arrive as content URIs that you picked
-in the system file picker or shared from another app. Rendering and text extraction go through
+It has **no internet permission**. The file manager asks for storage access ("All files access"
+on Android 11 and later); the PDF reader works without it. Rendering and text extraction go through
 `androidx.pdf`, which does the work in an **isolated process** — a malformed or hostile PDF
 cannot take the app down with it, let alone reach your data.
 
@@ -19,11 +19,23 @@ cannot take the app down with it, let alone reach your data.
 
 I just wanted to open a PDF and read it. Most PDF apps on the Play Store come with ads,
 accounts, cloud upsells and a pile of permissions they don't need. So I built the one I use
-myself: it opens files, lets me search, highlight and share, and does nothing else. No ads, no
-tracking, no permissions. It only has the features I actually use.
+myself: it manages my files, opens PDFs, and lets me search, highlight and share. No ads, no
+tracking, no internet access. It only has the features I actually use.
 
 ## Features
 
+- **File manager** — a list whose folders expand in place, or an icon grid, with previews for
+  pictures, videos, album art and PDFs. Copy, cut, paste, rename, delete, share, new folder,
+  sort, and shortcuts to the usual folders and any SD card.
+- **Quick look** — pictures and Markdown files open in place, with "Open with…" to hand them to
+  another app. Folder sizes are shown as a share of the folder you are in, and
+  empty folders are marked.
+- **Markdown editor** — edit `.md` files with formatting buttons, undo and a preview. The old
+  version stays in place until the new one is fully written, and unsaved typing survives Android
+  closing the app. Up to 256 KB, UTF-8 only.
+- **Drag and drop** — hold an item, drag it onto a folder, a shortcut or the path bar, and choose
+  Copy or Move. Holding over a folder opens it. A name that is taken gets a number; nothing is
+  overwritten.
 - **Full-text search** across the document, with every match highlighted, the current one
   picked out in a stronger colour, and next/previous stepping that scrolls to each hit.
 - **Text selection and copy** — long-press a word to select it, then drag either round grip to
@@ -118,4 +130,4 @@ test. What is covered is the logic that silently breaks:
   get this wrong and highlights land on the wrong words;
 - the recents serialisation, including malformed data left by an older version.
 
-Sixteen tests in all.
+File operations are tested against a real temporary directory.

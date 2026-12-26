@@ -118,20 +118,19 @@ private fun Hero(version: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // The launcher mark on a white disc: the red card behind it is already the
-            // launcher's own background colour, so the disc is what keeps the document
-            // glyph readable instead of red-on-red.
+            // The launcher mark on a pale disc: the card behind it is already the launcher's
+            // red, and plain white would swallow the page in the mark.
             Box(
                 Modifier
                     .size(96.dp)
                     .clip(CircleShape)
-                    .background(Color.White),
+                    .background(Color(0xFFFFDAD6)),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_launcher_foreground),
                     contentDescription = null,
-                    modifier = Modifier.size(72.dp),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
             Text(

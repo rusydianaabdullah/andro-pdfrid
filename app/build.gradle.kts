@@ -27,8 +27,8 @@ android {
         // androidx.pdf, which provides text search and selection, requires 28.
         minSdk = 28
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 6
+        versionName = "2.2"
     }
 
     signingConfigs {
@@ -83,6 +83,10 @@ dependencies {
     // vectors survive the operation. That is worth the download: Android's own PdfDocument can
     // only draw pages as images.
     implementation(libs.pdfbox.android)
+    implementation(libs.commonmark)
+    implementation(libs.commonmark.tables)
+    implementation(libs.commonmark.strikethrough)
+    implementation(libs.commonmark.tasks)
     implementation(libs.androidx.documentfile)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.lifecycle.runtime.ktx)
