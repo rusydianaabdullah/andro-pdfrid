@@ -9,6 +9,7 @@ on Android 11 and later); the PDF reader works without it. Rendering and text ex
 cannot take the app down with it, let alone reach your data.
 
 <p>
+  <img src="deploy/screenshots/phone/01-home.png" width="200">
   <img src="deploy/screenshots/phone/02-reading.png" width="200">
   <img src="deploy/screenshots/phone/03-annotate.png" width="200">
   <img src="deploy/screenshots/phone/04-search.png" width="200">

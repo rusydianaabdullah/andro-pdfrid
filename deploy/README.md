@@ -8,9 +8,9 @@ deploy/
   listing/id-ID.md                     the same, in Bahasa Indonesia
   graphics/icon-512.png                512×512 app icon
   graphics/feature-graphic-1024x500.png
-  screenshots/phone/                   6 × 1080×2160
-  screenshots/tablet-7/                6 × 1200×1920
-  screenshots/tablet-10/               6 × 1600×2560
+  screenshots/phone/                   8 × 1080×2160
+  screenshots/tablet-7/                8 × 1200×1920
+  screenshots/tablet-10/               8 × 1600×2560
   samples/report.pdf, notes.pdf        the two documents the screenshots are taken of
   samples/report.html, notes.html      their source, for regenerating them
   capture.sh                           regenerates the screenshots from an emulator
@@ -18,14 +18,23 @@ deploy/
 
 ## Screenshots
 
-Play wants 2–8 per form factor; six are here, in upload order:
+Play wants 2–8 per form factor; eight are here. Suggested upload order:
 
-1. **Home** — recents populated with two documents, the Split/Merge tools above them
-2. **Reading** — a real multi-page document, chrome visible
-3. **Annotate** — a highlight and an underline on actual paragraph text, tool palette open
-4. **Search** — a live query with matches found and highlighted
-5. **Night mode** — inverted colours, chrome hidden, full bleed
-6. **Tools** — the Merge sheet
+1. `01-home` — the file manager as a list, one folder expanded, folder sizes
+2. `07-files-grid` — the same folder as icons, with thumbnails
+3. `02-reading` — a real multi-page document, chrome visible
+4. `03-annotate` — a highlight and an underline on actual paragraph text, tool palette open
+5. `04-search` — a live query with matches found and highlighted
+6. `08-markdown` — the Markdown editor
+7. `06-tools` — the PDF Reader tab: Split, Merge and recents
+8. `05-night` — inverted colours, chrome hidden, full bleed
+
+01, 06, 07 and 08 were rendered from the app's own screens in Robolectric, without a device, so
+they have no status bar. The others come from `capture.sh` on an emulator.
+
+**`capture.sh` predates the file manager**: it expects the PDF home screen at launch and does
+not grant storage access. Rework its home and tools steps before running it again, or it will
+overwrite 01 and 06 with the wrong screens.
 
 Phone shots are 1080×2160, exactly 2:1. The emulator's native resolution is past the ratio
 Play accepts for phone screenshots, so `capture.sh` resizes the display first, the same way it
@@ -77,7 +86,7 @@ going to sell the feature.
 
 ## Icon
 
-`icon-512.png` is the adaptive icon flattened: the white document mark from
+`icon-512.png` is the adaptive icon flattened: the page and folder from
 `app/src/main/res/drawable/ic_launcher_foreground.xml` on the same red the launcher uses
 (`#C8322B`, `@color/ic_launcher_background`). Play draws its own rounded corners, so the
 source is a full square with no transparency and no pre-applied mask.
@@ -91,7 +100,7 @@ listings, for whatever that consistency is worth across a portfolio.
 ## Still to produce by hand
 
 - **Privacy policy URL** — required for the listing, and again in Data Safety. The honest
-  version is short: the app collects nothing and holds no permissions at all, so there is
-  nothing to disclose.
-- Anything beyond the six screenshots per size — a thumbnail-grid shot or the password-prompt
-  dialog are the obvious additions if you want more than the minimum.
+  version is short: the app has storage access to manage files on the device, has no internet
+  access, and collects and shares nothing.
+- **Permission declarations** — All files access and Install packages both need one; suggested
+  text is in `listing/en-US.md`.

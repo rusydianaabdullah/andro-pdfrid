@@ -3,7 +3,7 @@
 ## App name (30 chars max)
 
 ```
-Pdfrid: Offline PDF Reader
+Pdfrid: Files & PDF Reader
 ```
 
 (26 characters.)
@@ -11,10 +11,10 @@ Pdfrid: Offline PDF Reader
 ## Short description (80 chars max)
 
 ```
-Read, annotate and organize PDFs offline. No internet, no ads, no account.
+Offline file manager and PDF reader. No internet, no ads, no account.
 ```
 
-(74 characters.)
+(69 characters.)
 
 ## Full description (4000 chars max)
 
@@ -23,12 +23,23 @@ and simple lists. The version below uses plain paragraphs and bullet-style dashe
 survive every renderer.
 
 ```
-Pdfrid opens, reads and marks up PDF files entirely on your phone. There is no account, no
-ads, and no internet connection at any point — the app does not request the INTERNET
-permission at all, and in fact requests no permissions whatsoever. Documents arrive as files
-you pick or share in, and nothing about them ever leaves the device.
+Pdfrid is a file manager and PDF reader that works entirely on your phone. There is no
+account, no ads, and no internet connection at any point: the app does not request the
+INTERNET permission, so nothing about your files ever leaves the device through it.
 
-<b>Reading</b>
+<b>Manage your files</b>
+Browse in a list whose folders expand in place, or in an icon grid with thumbnails. Copy, cut,
+paste, rename, delete and share, or hold an item and drag it onto another folder to copy or
+move it. Existing files are never replaced: a name that is taken gets a number. Folder sizes
+are shown as a share of the folder you are in, empty folders stand out, and shortcuts lead to
+your usual folders and any SD card.
+
+<b>Preview and edit</b>
+Tap a picture to see it with pinch to zoom. Markdown (.md) files open formatted, and can be
+edited with buttons for headings, bold, lists and checklists, plus undo and a preview. "Open
+with" hands any file to another app.
+
+<b>Read PDFs</b>
 Continuous vertical scrolling through the whole document, pages rendered on demand and cached
 so a 500-page file opens as fast as a one-pager. Pinch to zoom up to 6x with panning, or
 double-tap for a quick 2.5x. Rotate in 90° steps, invert to a night mode for reading in the
@@ -62,9 +73,10 @@ Registers for "Open with" and "Share to" on any application/pdf file, so it show
 files app, a browser, an email client, or another app's share sheet.
 
 <b>Permissions, and why</b>
-None. Not one. Documents are opened as content URIs the system hands over when you pick or
-share a file; nothing is read from storage directly, and nothing is sent anywhere, because the
-app has no way to send anything anywhere.
+All files access (storage access on older Android versions): to show, copy, move, edit and
+delete your files. Refuse it and the PDF reader still works with files you pick or share in.
+Install packages: so that tapping an APK file can open Android's own installer, which always
+asks you first. The app never installs anything by itself.
 
 <b>Languages</b>
 English and Bahasa Indonesia, following your system setting.
@@ -72,8 +84,17 @@ English and Bahasa Indonesia, following your system setting.
 
 ## Notes for the Play Console form
 
-- **Category**: Productivity (Tools is the common alternative).
-- **Tags**: pdf reader, pdf editor, annotate pdf, merge pdf, split pdf, pdf viewer.
+- **Category**: Tools (Productivity is the common alternative).
+- **Tags**: file manager, file explorer, pdf reader, annotate pdf, merge pdf, markdown editor.
 - **Contains ads**: No. **In-app purchases**: No.
-- **Data safety**: no data collected, no data shared. The app holds no permissions at all,
-  which is the strongest possible answer to that section.
+- **Data safety**: no data collected, no data shared. Files are only handled on the device.
+- **All files access declaration** (`MANAGE_EXTERNAL_STORAGE`): choose *File management*.
+  Suggested text: "Pdfrid's main screen is a file manager. Users browse, copy, move, rename,
+  delete and edit files of any type in any shared folder and on SD cards. The Storage Access
+  Framework and MediaStore do not cover managing arbitrary files and folders across storage."
+  Google may also ask for a short video of the feature.
+- **Install packages declaration** (`REQUEST_INSTALL_PACKAGES`): choose the file management
+  use. Suggested text: "When a user taps an APK in the file manager, Pdfrid passes it to the
+  system installer, which asks for confirmation. The app never installs or updates packages
+  by itself."
+- If Google refuses the second one, removing that permission only costs opening APK files.
