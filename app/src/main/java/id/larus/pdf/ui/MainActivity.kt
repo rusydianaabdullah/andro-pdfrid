@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -52,6 +53,9 @@ class MainActivity : AppCompatActivity() {
     private var pendingUri by mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Android 15 forces edge-to-edge and older versions do not. Opting in everywhere leaves
+        // one set of insets to handle instead of a different overlap per Android version.
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         pendingUri = incomingUri(intent)
         // PDFBox ships its fonts and mappings as assets and has to be pointed at them once,

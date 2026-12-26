@@ -88,7 +88,7 @@ own and writes `local.properties` for you:
 ./build.sh              # debug APK -> app/build/outputs/apk/debug/app-debug.apk
 ./build.sh test         # unit tests
 ./build.sh install      # build and adb install to the connected device
-./build.sh release      # unsigned release APK, ~3 MB
+./build.sh release      # release APK, ~11 MB, signed when keystore.properties exists
 ./build.sh lint
 ./build.sh all
 ./build.sh clean

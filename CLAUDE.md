@@ -10,7 +10,7 @@ Read the repo-root `CLAUDE.md` for the house style first.
 ./build.sh              # debug APK
 ./build.sh test         # unit tests — page-range parsing, transforms
 ./build.sh install
-./build.sh release      # unsigned release APK
+./build.sh release      # release APK, signed when keystore.properties exists
 ```
 
 ## The hard rules

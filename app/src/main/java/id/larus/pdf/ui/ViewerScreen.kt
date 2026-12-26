@@ -2,12 +2,24 @@ package id.larus.pdf.ui
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.animation.slideInVertically
@@ -100,6 +112,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import id.larus.pdf.R
 import id.larus.pdf.annot.Annotation
 import id.larus.pdf.annot.AnnotationTool
@@ -175,10 +188,30 @@ fun ViewerScreen(
         search.focused?.let { listState.scrollToItem(it.page) }
     }
 
+    // The backdrop follows the reader's night mode, not the system theme, so the clock and
+    // battery icons drawn over it have to follow it too or they vanish.
+    val window = LocalActivity.current?.window
+    val systemDark = isSystemInDarkTheme()
+    DisposableEffect(window, nightMode, systemDark) {
+        val bars = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        bars?.isAppearanceLightStatusBars = !nightMode
+        onDispose { bars?.isAppearanceLightStatusBars = !systemDark }
+    }
+
+    val navigationBarHeight =
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Box(
         Modifier
             .fillMaxSize()
             .background(if (nightMode) PageBackdropDark else PageBackdropLight)
+            // The bottom is left out: pages may run under the navigation bar, and the chrome
+            // below keeps itself clear of it.
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                )
+            )
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val viewportWidthPx = constraints.maxWidth
@@ -229,7 +262,10 @@ fun ViewerScreen(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.width(contentWidthDp).fillMaxHeight(),
-                        contentPadding = PaddingValues(vertical = 14.dp),
+                        contentPadding = PaddingValues(
+                            top = 14.dp,
+                            bottom = 14.dp + navigationBarHeight,
+                        ),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         items(state.pageCount) { index ->
@@ -406,6 +442,15 @@ fun ViewerScreen(
                         onPrint = { DocumentActions.print(context, uri, state.name) },
                     )
                 }
+                Spacer(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsBottomHeight(WindowInsets.safeDrawing)
+                        .background(
+                            if (search.active) MaterialTheme.colorScheme.surface
+                            else Color.Transparent
+                        )
+                )
             }
         }
 

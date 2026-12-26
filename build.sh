@@ -6,7 +6,7 @@
 # run it from a terminal, from Studio's Terminal tab, or from CI. Usage:
 #
 #   ./build.sh                 debug APK (default)
-#   ./build.sh release         unsigned release APK
+#   ./build.sh release         release APK, signed when keystore.properties exists
 #   ./build.sh test            unit tests only
 #   ./build.sh install         debug APK, then adb install to the connected device
 #   ./build.sh clean           delete build output
@@ -126,7 +126,9 @@ case "$COMMAND" in
     release)
         gradle assembleRelease "$@"
         report release
-        warn "this APK is unsigned; add a signingConfig or sign it with apksigner before installing"
+        if [[ ! -f keystore.properties && -z "${ANDROID_KEYSTORE_FILE:-}" ]]; then
+            warn "this APK is unsigned; fill in keystore.properties to sign it"
+        fi
         ;;
     test)
         gradle testDebugUnitTest "$@"
