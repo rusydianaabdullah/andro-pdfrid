@@ -15,6 +15,7 @@ import id.larus.pdf.files.FilesView
 import id.larus.pdf.files.Listing
 import id.larus.pdf.files.Outline
 import id.larus.pdf.files.Place
+import id.larus.pdf.files.PlaceLabel
 import id.larus.pdf.files.Placement
 import id.larus.pdf.files.SortBy
 import id.larus.pdf.files.Storage
@@ -33,7 +34,8 @@ data class FileClipboard(val files: List<File>, val placement: Placement)
 
 data class FilesState(
     val hasAccess: Boolean,
-    val places: List<Place> = emptyList(),
+    /** Never empty: until the rest are found, the top folder would show as its path's "0". */
+    val places: List<Place> = listOf(Place(Storage.primary, PlaceLabel.Storage)),
     val folder: File = Storage.primary,
     val listings: Map<String, Listing> = emptyMap(),
     /** Bytes inside each folder, filled in as they are counted. */

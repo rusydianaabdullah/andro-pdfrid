@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -354,7 +355,7 @@ private fun Browser(
                     },
             ) {
                 when {
-                    listing == null -> Unit
+                    listing == null -> SlowLoading()
                     !listing.readable -> Notice(R.string.files_unreadable)
                     rows.isEmpty() -> Notice(R.string.files_empty)
                     state.view == FilesView.List -> LazyColumn(
@@ -876,6 +877,21 @@ private fun modifiedDate(item: FileItem): String {
     }
 }
 
+/** Most folders open at once, and a spinner that flashes by looks worse than none. */
+@Composable
+private fun SlowLoading() {
+    var isSlow by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SPINNER_DELAY_MS)
+        isSlow = true
+    }
+    if (isSlow) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+    }
+}
+
 @Composable
 private fun Notice(text: Int) {
     Box(Modifier.fillMaxSize().padding(40.dp), contentAlignment = Alignment.Center) {
@@ -1215,3 +1231,4 @@ private val FinderBlue = Color(0xFF0A64D8)
 private const val MAX_INDENT = 6
 private const val SPRING_OPEN_MS = 900L
 private const val SCROLL_STEP_PX = 14f
+private const val SPINNER_DELAY_MS = 300L

@@ -28,3 +28,6 @@ google-services.json
 *.swo
 *~
 .DS_Store
+
+# Play review videos: uploaded to YouTube, not kept in git
+deploy/*.mp4

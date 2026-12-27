@@ -27,8 +27,8 @@ android {
         // androidx.pdf, which provides text search and selection, requires 28.
         minSdk = 28
         targetSdk = 36
-        versionCode = 6
-        versionName = "2.2"
+        versionCode = 7
+        versionName = "2.2.1"
     }
 
     signingConfigs {
