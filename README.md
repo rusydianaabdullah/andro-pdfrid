@@ -58,7 +58,8 @@ tracking, no internet access. It only has the features I actually use.
   and cached, so a 500-page file opens as fast as a one-pager.
 - **Pinch to zoom** up to 6x with panning, and double-tap to toggle 2.5x. Pages re-render at the
   zoomed resolution rather than being scaled up, so text stays sharp.
-- **Tap to hide the chrome** — the toolbars slide away and the page fills the screen.
+- **A toolbar that folds away** — a document opens with a single button in the bottom-right
+  corner; tap it to unfold the toolbar, and again to put it away.
 - **Thumbnail grid** for jumping around, plus a page slider at the bottom.
 - **Night mode** that inverts the page, for reading in the dark.
 - **Rotate** in 90° steps.

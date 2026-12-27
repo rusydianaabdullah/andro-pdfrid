@@ -19,6 +19,8 @@
     <string name="error_open">This file could not be opened. It may be damaged or not a PDF.</string>
     <string name="action_search">Search</string>
     <string name="action_more">More</string>
+    <string name="action_show_panel">Show toolbar</string>
+    <string name="action_hide_panel">Hide toolbar</string>
     <string name="action_copy">Copy</string>
     <string name="action_copy_page_text">Copy text on this page</string>
     <string name="action_done">Done</string>

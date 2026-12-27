@@ -173,13 +173,14 @@ capture_set() {
     # 01 — home, with two documents already in Recents. The first open is a cold start
     # right after pm clear, so it gets longer to settle than the rest.
     open_pdf report.pdf; sleep 6
-    tap_desc "Back"; sleep 1
+    tap_desc "Show toolbar"; tap_desc "Back"; sleep 1
     open_pdf notes.pdf; sleep 3
-    tap_desc "Back"; sleep 1
+    tap_desc "Show toolbar"; tap_desc "Back"; sleep 1
     shoot "$dir/01-home.png"
 
-    # 02 — reading, chrome visible.
+    # 02 — reading, toolbar open.
     open_pdf report.pdf; sleep 4
+    tap_desc "Show toolbar"; sleep 1
     shoot "$dir/02-reading.png"
 
     # 03 — annotate: a highlight and an underline on real paragraph text.
@@ -216,14 +217,11 @@ capture_set() {
     fi
     tap_desc "Back"; sleep 1
 
-    # 05 — night mode, chrome hidden for a full-bleed shot.
+    # 05 — night mode, toolbar folded away for a full-bleed shot.
     tap_desc "Night mode"; sleep 1
-    read -r cx cy <<<"$(page_point "$w" "$h" "$d" 0.5 0.5)"
-    adb shell input tap "$cx" "$cy"
-    sleep 1
+    tap_desc "Hide toolbar"; sleep 1
     shoot "$dir/05-night.png"
-    adb shell input tap "$cx" "$cy"
-    sleep 1
+    tap_desc "Show toolbar"; sleep 1
 
     # 06 — the Merge tool sheet.
     tap_desc "Back"; sleep 2

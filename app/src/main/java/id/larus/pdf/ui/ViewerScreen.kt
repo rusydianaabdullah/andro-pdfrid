@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
@@ -55,9 +53,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
@@ -66,6 +66,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -161,7 +162,8 @@ fun ViewerScreen(
 
     // Keyed on the document: a new file should not inherit the last one's zoom.
     var zoom by remember(uri) { mutableFloatStateOf(MIN_ZOOM) }
-    var chromeVisible by remember(uri) { mutableStateOf(true) }
+    // Closed until asked for, so a document opens with nothing but one button over it.
+    var panelVisible by remember(uri) { mutableStateOf(false) }
     var thumbnailsVisible by remember { mutableStateOf(false) }
     var menuVisible by remember { mutableStateOf(false) }
     var annotationsVisible by remember { mutableStateOf(false) }
@@ -247,11 +249,7 @@ fun ViewerScreen(
                     }
                     .pointerInput(selection) {
                         detectTapGestures(
-                            onTap = {
-                                // A tap dismisses a selection first, and only then toggles chrome.
-                                if (selection != null) viewModel.clearSelection()
-                                else chromeVisible = !chromeVisible
-                            },
+                            onTap = { viewModel.clearSelection() },
                             onDoubleTap = {
                                 zoom = if (zoom > MIN_ZOOM) MIN_ZOOM else DOUBLE_TAP_ZOOM
                             },
@@ -264,7 +262,9 @@ fun ViewerScreen(
                         modifier = Modifier.width(contentWidthDp).fillMaxHeight(),
                         contentPadding = PaddingValues(
                             top = 14.dp,
-                            bottom = 14.dp + navigationBarHeight,
+                            // Room for the floating button, so the last lines of the last page
+                            // can always be scrolled clear of it.
+                            bottom = PanelHeight + navigationBarHeight,
                         ),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
@@ -302,7 +302,6 @@ fun ViewerScreen(
                                         selection, index, contentWidthPx,
                                     ),
                                 onSelectionStart = { fx, fy ->
-                                    chromeVisible = true
                                     viewModel.beginSelection(index, fx, fy, contentWidthPx)
                                 },
                                 onSelectionDrag = { fx, fy ->
@@ -344,114 +343,110 @@ fun ViewerScreen(
             }
         }
 
-        AnimatedVisibility(
-            visible = chromeVisible,
-            enter = slideInVertically { it },
-            exit = slideOutVertically { it },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
-            Column {
-                if (annotating) {
-                    AnnotationBar(
-                        tool = tool,
-                        inkColor = inkColor,
-                        canUndo = annotations.isNotEmpty(),
-                        onTool = viewModel::chooseTool,
-                        onColor = viewModel::chooseInkColor,
-                        onUndo = viewModel::undoAnnotation,
-                    )
-                }
-                // A live selection replaces the toolbar rather than stacking on top of it:
-                // while text is selected, those are the only actions that make sense.
-                selection?.takeUnless { tool.isTextMarkup }?.let { current ->
-                    SelectionBar(
-                        text = current.text,
-                        onCopy = {
-                            val copied = viewModel.copySelection()
+        Column(Modifier.align(Alignment.BottomCenter)) {
+            if (annotating && panelVisible) {
+                AnnotationBar(
+                    tool = tool,
+                    inkColor = inkColor,
+                    canUndo = annotations.isNotEmpty(),
+                    onTool = viewModel::chooseTool,
+                    onColor = viewModel::chooseInkColor,
+                    onUndo = viewModel::undoAnnotation,
+                )
+            }
+            // A live selection replaces the toolbar rather than stacking on top of it:
+            // while text is selected, those are the only actions that make sense.
+            selection?.takeUnless { tool.isTextMarkup }?.let { current ->
+                SelectionBar(
+                    text = current.text,
+                    onCopy = {
+                        val copied = viewModel.copySelection()
+                        Toast.makeText(
+                            context,
+                            if (copied) R.string.copied else R.string.no_text_selected,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        if (copied) viewModel.clearSelection()
+                    },
+                    onSelectAll = { viewModel.selectAllOnPage(current.page) },
+                    onShare = { viewModel.shareSelection(context) },
+                    onSearch = { viewModel.searchSelection() },
+                    onDismiss = viewModel::clearSelection,
+                )
+            }
+            if (search.active) {
+                SearchBar(
+                    state = search,
+                    onQueryChanged = viewModel::onQueryChanged,
+                    onNext = viewModel::focusNextMatch,
+                    onPrevious = viewModel::focusPreviousMatch,
+                    onClose = viewModel::closeSearch,
+                )
+            } else {
+                // Everything the reader can do lives in one floating bar at the bottom,
+                // within thumb reach, and folds into a corner button so that it does not
+                // cover the foot of the page.
+                ViewerToolbar(
+                    expanded = panelVisible,
+                    onToggle = { panelVisible = !panelVisible },
+                    toolActive = tool != AnnotationTool.None,
+                    annotating = annotating,
+                    nightMode = nightMode,
+                    menuVisible = menuVisible,
+                    hasAnnotations = annotations.isNotEmpty(),
+                    onBack = onBack,
+                    onSearch = viewModel::openSearch,
+                    onAnnotate = {
+                        annotating = !annotating
+                        if (!annotating) viewModel.chooseTool(AnnotationTool.None)
+                    },
+                    onPages = { thumbnailsVisible = true },
+                    onNight = viewModel::toggleNightMode,
+                    onMenu = { menuVisible = it },
+                    onRotate = viewModel::rotate,
+                    onCopyPage = {
+                        viewModel.copyPageText(currentPage) { copied ->
                             Toast.makeText(
                                 context,
-                                if (copied) R.string.copied else R.string.no_text_selected,
+                                if (copied) R.string.copied else R.string.no_text_on_page,
                                 Toast.LENGTH_SHORT,
                             ).show()
-                            if (copied) viewModel.clearSelection()
-                        },
-                        onSelectAll = { viewModel.selectAllOnPage(current.page) },
-                        onShare = { viewModel.shareSelection(context) },
-                        onSearch = { viewModel.searchSelection() },
-                        onDismiss = viewModel::clearSelection,
-                    )
-                }
-                if (search.active) {
-                    SearchBar(
-                        state = search,
-                        onQueryChanged = viewModel::onQueryChanged,
-                        onNext = viewModel::focusNextMatch,
-                        onPrevious = viewModel::focusPreviousMatch,
-                        onClose = viewModel::closeSearch,
-                    )
-                } else {
-                    // Everything the reader can do lives in one floating bar at the bottom,
-                    // within thumb reach and off the top of the page, which is where the
-                    // document itself starts.
-                    ViewerToolbar(
-                        annotating = annotating,
-                        nightMode = nightMode,
-                        menuVisible = menuVisible,
-                        hasAnnotations = annotations.isNotEmpty(),
-                        onBack = onBack,
-                        onSearch = viewModel::openSearch,
-                        onAnnotate = {
-                            annotating = !annotating
-                            if (!annotating) viewModel.chooseTool(AnnotationTool.None)
-                        },
-                        onPages = { thumbnailsVisible = true },
-                        onNight = viewModel::toggleNightMode,
-                        onMenu = { menuVisible = it },
-                        onRotate = viewModel::rotate,
-                        onCopyPage = {
-                            viewModel.copyPageText(currentPage) { copied ->
+                        }
+                    },
+                    onAnnotationList = { annotationsVisible = true },
+                    onExport = {
+                        Toast.makeText(context, R.string.exporting, Toast.LENGTH_SHORT)
+                            .show()
+                        viewModel.exportAnnotated(context) { ok ->
+                            if (!ok) {
                                 Toast.makeText(
                                     context,
-                                    if (copied) R.string.copied else R.string.no_text_on_page,
+                                    R.string.export_failed,
                                     Toast.LENGTH_SHORT,
                                 ).show()
                             }
-                        },
-                        onAnnotationList = { annotationsVisible = true },
-                        onExport = {
-                            Toast.makeText(context, R.string.exporting, Toast.LENGTH_SHORT)
-                                .show()
-                            viewModel.exportAnnotated(context) { ok ->
-                                if (!ok) {
-                                    Toast.makeText(
-                                        context,
-                                        R.string.export_failed,
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                            }
-                        },
-                        onShare = {
-                            // Same reasoning as the export path: about to background this app
-                            // while another one reads the file through it, so the render
-                            // cache is not worth the risk of being the reason it gets killed
-                            // mid-handoff.
-                            viewModel.releaseCacheForHandoff()
-                            DocumentActions.share(context, uri, state.name)
-                        },
-                        onPrint = { DocumentActions.print(context, uri, state.name) },
-                    )
-                }
-                Spacer(
-                    Modifier
-                        .fillMaxWidth()
-                        .windowInsetsBottomHeight(WindowInsets.safeDrawing)
-                        .background(
-                            if (search.active) MaterialTheme.colorScheme.surface
-                            else Color.Transparent
-                        )
+                        }
+                    },
+                    onShare = {
+                        // Same reasoning as the export path: about to background this app
+                        // while another one reads the file through it, so the render
+                        // cache is not worth the risk of being the reason it gets killed
+                        // mid-handoff.
+                        viewModel.releaseCacheForHandoff()
+                        DocumentActions.share(context, uri, state.name)
+                    },
+                    onPrint = { DocumentActions.print(context, uri, state.name) },
                 )
             }
+            Spacer(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsBottomHeight(WindowInsets.safeDrawing)
+                    .background(
+                        if (search.active) MaterialTheme.colorScheme.surface
+                        else Color.Transparent
+                    )
+            )
         }
 
         // The page position lives on the right edge, where a scrollbar belongs, instead of
@@ -460,7 +455,7 @@ fun ViewerScreen(
             PageScrollbar(
                 page = currentPage,
                 pageCount = state.pageCount,
-                visible = chromeVisible,
+                visible = panelVisible,
                 onSeek = { target -> scope.launch { listState.scrollToItem(target) } },
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
@@ -663,9 +658,15 @@ private fun SelectionBar(
  * Everything the reader can reach, in one floating bar: leave, find, annotate, jump to a page,
  * invert, and a menu for the rest. Icons only — six labels would not fit, and each of these is
  * a shape people already know from every other reader.
+ *
+ * Collapsed, only the toggle is left. It is the same button in the same corner either way, so
+ * opening and closing never needs the thumb to move.
  */
 @Composable
 private fun ViewerToolbar(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    toolActive: Boolean,
     annotating: Boolean,
     nightMode: Boolean,
     menuVisible: Boolean,
@@ -684,97 +685,122 @@ private fun ViewerToolbar(
     onPrint: () -> Unit,
 ) {
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        contentAlignment = Alignment.Center,
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp),
+        contentAlignment = Alignment.BottomEnd,
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = if (expanded) {
+                MaterialTheme.colorScheme.surface
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
             shadowElevation = 10.dp,
         ) {
             Row(
-                Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                Modifier.padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        stringResource(R.string.action_back),
-                    )
-                }
-                IconButton(onClick = onSearch) {
-                    Icon(Icons.Default.Search, stringResource(R.string.action_search))
-                }
-                IconButton(onClick = onAnnotate) {
-                    Icon(
-                        painterResource(R.drawable.ic_brush),
-                        stringResource(R.string.action_annotate),
-                        tint = if (annotating) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            LocalContentColor.current
-                        },
-                    )
-                }
-                IconButton(onClick = onPages) {
-                    Icon(
-                        painterResource(R.drawable.ic_grid_view),
-                        stringResource(R.string.action_pages),
-                    )
-                }
-                IconButton(onClick = onNight) {
-                    Icon(
-                        if (nightMode) {
-                            painterResource(R.drawable.ic_light_mode)
-                        } else {
-                            painterResource(R.drawable.ic_dark_mode)
-                        },
-                        stringResource(R.string.action_night_mode),
-                    )
-                }
-                Box {
-                    IconButton(onClick = { onMenu(true) }) {
-                        Icon(Icons.Default.MoreVert, stringResource(R.string.action_more))
-                    }
-                    DropdownMenu(
-                        expanded = menuVisible,
-                        onDismissRequest = { onMenu(false) },
+                // The actions scroll on a screen too narrow for them all; the toggle sits
+                // outside that, so it can never be the one pushed off the edge.
+                AnimatedVisibility(expanded, Modifier.weight(1f, fill = false)) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_rotate)) },
-                            leadingIcon = {
-                                Icon(painterResource(R.drawable.ic_rotate_right), null)
-                            },
-                            onClick = { onMenu(false); onRotate() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_copy_page_text)) },
-                            leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null) },
-                            onClick = { onMenu(false); onCopyPage() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_annotations)) },
-                            leadingIcon = {
-                                Icon(painterResource(R.drawable.ic_edit_note), null)
-                            },
-                            onClick = { onMenu(false); onAnnotationList() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_export_annotated)) },
-                            leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
-                            enabled = hasAnnotations,
-                            onClick = { onMenu(false); onExport() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_share)) },
-                            leadingIcon = { Icon(Icons.Default.Share, null) },
-                            onClick = { onMenu(false); onShare() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_print)) },
-                            leadingIcon = { Icon(painterResource(R.drawable.ic_print), null) },
-                            onClick = { onMenu(false); onPrint() },
-                        )
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                stringResource(R.string.action_back),
+                            )
+                        }
+                        IconButton(onClick = onSearch) {
+                            Icon(Icons.Default.Search, stringResource(R.string.action_search))
+                        }
+                        IconButton(onClick = onAnnotate) {
+                            Icon(
+                                painterResource(R.drawable.ic_brush),
+                                stringResource(R.string.action_annotate),
+                                tint = if (annotating) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    LocalContentColor.current
+                                },
+                            )
+                        }
+                        IconButton(onClick = onPages) {
+                            Icon(
+                                painterResource(R.drawable.ic_grid_view),
+                                stringResource(R.string.action_pages),
+                            )
+                        }
+                        IconButton(onClick = onNight) {
+                            Icon(
+                                if (nightMode) {
+                                    painterResource(R.drawable.ic_light_mode)
+                                } else {
+                                    painterResource(R.drawable.ic_dark_mode)
+                                },
+                                stringResource(R.string.action_night_mode),
+                            )
+                        }
+                        Box {
+                            IconButton(onClick = { onMenu(true) }) {
+                                Icon(Icons.Default.MoreVert, stringResource(R.string.action_more))
+                            }
+                            DropdownMenu(
+                                expanded = menuVisible,
+                                onDismissRequest = { onMenu(false) },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_rotate)) },
+                                    leadingIcon = {
+                                        Icon(painterResource(R.drawable.ic_rotate_right), null)
+                                    },
+                                    onClick = { onMenu(false); onRotate() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_copy_page_text)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null) },
+                                    onClick = { onMenu(false); onCopyPage() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_annotations)) },
+                                    leadingIcon = {
+                                        Icon(painterResource(R.drawable.ic_edit_note), null)
+                                    },
+                                    onClick = { onMenu(false); onAnnotationList() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_export_annotated)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
+                                    enabled = hasAnnotations,
+                                    onClick = { onMenu(false); onExport() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_share)) },
+                                    leadingIcon = { Icon(Icons.Default.Share, null) },
+                                    onClick = { onMenu(false); onShare() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_print)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_print), null) },
+                                    onClick = { onMenu(false); onPrint() },
+                                )
+                            }
+                        }
+                    }
+                }
+                FilledIconButton(onClick = onToggle) {
+                    val label = stringResource(
+                        if (expanded) R.string.action_hide_panel else R.string.action_show_panel
+                    )
+                    when {
+                        expanded -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, label)
+                        // A tool stays out while the panel is closed, to mark the foot of a
+                        // page; the brush also stops scrolling, so something has to say so.
+                        toolActive -> Icon(painterResource(R.drawable.ic_brush), label)
+                        else -> Icon(Icons.Default.Menu, label)
                     }
                 }
             }
@@ -890,6 +916,8 @@ private fun PageScrollbar(
     }
 }
 
+/** The floating bar with its margins: a 48dp button, 4dp inside and 14dp outside on each side. */
+private val PanelHeight = 84.dp
 private val ScrollbarHeight = 200.dp
 private val ThumbHeight = 44.dp
 

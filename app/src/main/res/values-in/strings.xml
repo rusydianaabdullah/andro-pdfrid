@@ -41,6 +41,8 @@
     <string name="error_open">Berkas ini tidak dapat dibuka. Mungkin rusak atau bukan PDF.</string>
     <string name="action_search">Cari</string>
     <string name="action_more">Lainnya</string>
+    <string name="action_show_panel">Tampilkan bilah alat</string>
+    <string name="action_hide_panel">Sembunyikan bilah alat</string>
     <string name="action_copy">Salin</string>
     <string name="action_copy_page_text">Salin teks halaman ini</string>
     <string name="action_done">Selesai</string>
